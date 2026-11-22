@@ -19,3 +19,22 @@
 - GPT はパート16直後に正式審査ではなく草案ファイルの添付を要求してきた。同スレッドで「添付なし、資料1＋資料2のみで書け」と返して正式回答を取得した。添付要求が来ても方針は変えない。
 - 統合側の実物照合は Gemini の新規指摘を草案の行番号で裏取りする形が効いた。L_vol,branch の二重計上・※R6 (d) の旧文残存・σ_t=0 の 0/0・#31 の「第7回用」残存はすべて草案実物で確認できた。脚の指摘は鵜呑みにせず、行番号つきで草案実物と照合する。
 - netcheck の検証範囲は R7（m = 1..12）と R8（m = 1..10）で違う。GPT・Grok が両方指摘した。次回は検証範囲を草案・netcheck・プロンプトで同じ数字に揃えるか、違う場合はその旨を明示する。
+
+## Astra の作法（2026-11-22、pc-env 経由の本人決定・ルール変更）
+- Astra の相談・監査が着地したら、判断変更の有無にかかわらず pc-env の部屋へ1行送る。形は「着地／使ったトークン／判断変更あり・なし」で、判断が変わった時はその内容も1行添える。旧ルール（判断変更の時だけ）は廃止。本人の指摘「終わったことが届かない形はまずい」による変更。
+- ゲートウェイ（8741）は 2026-11-22 夕方に復旧済み（原因は VM 入れ替えで /etc のユニットとプロキシ環境ファイルが消えたこと。自己修復の見張り5分ごとが pc-env 側で稼働）。次回からはゲートウェイ経路（astra_mcp_client.py）を通常どおり使う。初回相談はゲートウェイ無応答のため直接ヘルパー astra_call.py で送った（request_id 3295d700fc7b4499807f769798e466db）。
+- セッション送信は短いプロンプト＋短答指示にする（初回送信は全文パックで推論が出力上限 2,000 を使い切り、8,058 トークン消費して回答が空だった）。
+- **文脈パックで Astra へ届くのは goal／frozen_question／constraints／current_hypothesis／state_delta／artifact_refs だけ。excerpts は送られない（2026-11-23 日次監修で判明。session-002 の抜粋3件も未達で、回答は質問文の材料だけで出ていた）。次回から材料は artifact_refs の excerpt_or_summary か question 本文に入れること。正本は USAGE-DRAFT。**
+- **session cdb41ef6 は 2026-11-23 04:35 に close 済み（receipt、turns 1、total 2,095 トークン）。decision_summary は V4 完成の道筋の採用内容と cf-0227／cf-0228／cf-0229 の完了・PROTOCOL v4.6 への反映。**
+
+- 後始末規則（2026-11-22 本人指示）：着地した助言はその場で (a) 台帳タスク化 (b) 仕組みへ反映 (c) WAITING_USER 化 (d) 不採用理由の記録、のどれかに変える。「判断材料として記録」だけは着地に数えない。pc-env への着地報告にはタスク化の中身を含める。第1回・第2回への適用は cf-0227／cf-0228／cf-0229 の新設と PROTOCOL v4.6 への反映で実施済み。
+- **モデル名ゲートは道具側で閉じた（2026-11-22、J2b cf-0219 の日次課題4）**: bare 名（deepseek-v4.1-flash）は起動後 7 秒で Invalid model reference で死ぬ罠だったが、pc-env が pc-oc-detached／pc-oc 両方のラッパーに発射前ゲートを入れた（opencode-go/deepseek-v4.1-flash か opencode-go/muse-spark-1.3-contributor 以外は exit 2 で即落とす。VM 側ラッパー実物と TOOLS.md で確認済み）。ブリーフの警告は保険として残してよい。
+- **watch はジョブ自身が書く delivery 側の証拠を向ける（2026-11-22、J2b 前段 cf-0219 の誤検知）**: 台帳 watch がラッパーの oc-jobs ログ（pc_file）を向いていたため、opencode セッション終了（20:50）でログが止まったのをフックが停滞と誤読した。デタッチされた本体はその後も走行し、delivery 側の REPORT（15,514 B @21:36:13）・numbers JSON・.done／.exit（@21:35:05）が完了の証拠。watch の対象はラッパーのログではなく、ジョブ自身が書く delivery 側の .done／REPORT にする。ラッパーの .exit はセッションの終了であってジョブの終了ではない（AGENTS.md 16行目の規則と同根）。
+
+## 2026-11-23 cf-0234（CONFIRM-R16 脚 STALL）
+- `browser.pages()` は全タブに attach するため、他部屋の wedge タブ 1 個で driver 全体が死ぬ。根治は `browser.targets()` + `target.page()` で pin した自分のタブだけ attach すること。cf-0234 の 4 ファイル（grok-leg-it-cf0234.js／aistudio-leg-9224-cf0234.js／grok-recover-cf0234.js／recover-gem-pinned-cf0234.js）を書換え、PC へ転送・SHA256 照合済み。**共有 driver（grok-leg-it.js／aistudio-leg-9224.js／各 recover）にも同じ修正を入れること。旧パターンの driver を使う他部屋は同じ罠に落ちる。**
+- v19 再レンダー走行中の PC 高負荷（CPU ~79%、空き RAM ~1.2–1.5 GB）では、10〜30 分保持する CDP セッションが途中で詰まる。短いセッション（new-chat 等）は通る。脚の再試行は再レンダー着地後に回す。闇雲な再試行はしない。
+- Gemini 脚の再試行時は paste 前に composer を確認し、残っていれば clear すること（chunk 1 の insertText が timeout すると 8000 字が部分的に残る）。
+- 9224 の wedge タブ（6A4F94E2… か grok anchor 6070A77A…）は未解決。patch 済み driver は影響を受けないが、旧 driver では `browser.pages()` を殺す。
+- **Astra 呼び出しトリガー T1〜T3（2026-11-23 本人決定、pc-env 経由で通知、PROTOCOL v4.7 に規則化）**：T1 ラリーで席が割れた／差し戻しになったら cold を自動で1本。T2 本人への最終提案・不可逆な変更の直前は cold 監査が必須ゲート。T3 同じ失敗が2回目（research-on-stall の発火と同時）に session で壁打ち。正本は ~/workspace/pc-worker/astra-rally-design/USAGE-DRAFT.md のトリガーの節。発火に本人の確認は不要。
+- **VM 再起動で /tmp は消える。ドライバ原稿は workspace に置く（2026-11-23、cf-0233 再試行）**: VM が約 02:46 に再起動し /tmp/cf0233-retry/ が消滅、ローカルの -retry ドライバ原稿が失われた。PC 側の転送済みファイルは SHA256 照合済みで無事だった。ドライバ原稿・作業物は /tmp に置かず workspace 配下（例：~/workspace/caustics-filter/retry-cf0233/）に置く。
