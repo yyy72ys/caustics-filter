@@ -46,4 +46,29 @@
 
 - **タブ自動掃除（tab-sweep）への対応（2026-11-24 03:17 pc-env 周知）**：9223・9224・9226 の page タブは、席の台帳（seat-vessel ledger.json）の ACTIVE 行に tab_id の申告が無いと、持ち主なし30分で自動で閉じられる（長時間 paste の途中でも閉じられる。アンカータブは対象外）。脚は必ず claimRecordOnly で claim してからタブを開き、tab_id と conversation_url を台帳に記録し、実行中は heartbeat を維持、終了時は自分のタブを閉じてから release する。旧型ドライバ（cf0241 系・cf0234 系の mktab 方式）は claim をしないため、そのまま使うと30分でタブを閉じられる。使う前に claim の段を足すこと。
 
-- **席台帳は PC クラッシュで詰まる（2026-11-24 05:51 メインの確認）**：クラッシュ時に `ledger.json.lock`（1バイト）が残り、withLock の mkdir 排他が毎回弾かれて ledger.json は更新停止する。withLock のリトライ経路は未定義の `AtomicsWait` を呼んでいて競合時は即死するバグもある。さらに SeatVesselSweep の定期タスク自体が PC に存在せず、sweep.js を回すプロセスも無かったため、ハートビート途絶＋リース期限切れの ACTIVE 行（cf-0241 の r5-resume 行）が71分残置した。PC クラッシュの後に脚を再発射する前は、席台帳の残置行とロックファイルの有無を確認する（メインが 05:51 にロック削除＋sweep 1回実行で台帳 0行へ復旧済み。残件2点＝定期タスク不在・AtomicsWait バグは pc-env へ送付済み）。
+- **席台帳は PC クラッシュで詰まる（2026-11-24 05:51 メインの確認）**：クラッシュ時に `ledger.json.lock`（1バイト）が残り、withLock の mkdir 排他が毎回弾かれて ledger.json は更新停止する。withLock のリトライ経路は未定義の `AtomicsWait` を呼んでいて競合時は即死するバグもある。さらに SeatVesselSweep の定期タスク自体が PC に存在せず、sweep.js を回すプロセスも無かったため、ハートビート途絶＋リース期限切れの ACTIVE 行（cf-0241 の r5-resume 行）が71分残置した。PC クラッシュの後に脚を再発射する前は、席台帳の残置行とロックファイルの有無を確認する（メインが 05:51 にロック削除＋sweep 1回実行で台帳 0行へ復旧済み）。【2026-11-24 08:05 pc-env の恒久直しで更新】withLock の AtomicsWait 未定義バグは sleepSync()（Atomics.wait）へ修正され、10分超の古いロックは sweep が自動で外す（新鮮なロックは除去しない）。SeatVesselSweep の定期タスクも作り直され、06:10:01 と 06:20:00 の2回連続の自力発火で退出行の除去を確認済み（テスト4件全通過）。正本 ~/workspace/pc-worker/seat-migration/SEAT-SWEEP-FIX-20261124.md。発射前の確認は「seat-sweep.log の最新発火時刻を見て sweep が回っていること＋ledger.json に古い ACTIVE 行が無いこと」の2点でよく、手でロックを消す段は要らない。sweep の生存は 2026-11-24 08:46 に seat-sweep.log の最新発火（08:40:17 JST の sweep JSON 行）で確認済み（schtasks /query は壊れていて一覧では見えないため、確認は seat-sweep.log で行う）。
+
+## 脚の発射は席の速さで決める（2026-11-24 09:08、pc-env との相談で決定）
+- R9 Gemini 脚の paste 同型死3回（r3・r5・r5-resume）の相談で決まった方法。撃つ前に席の速さを測り、速い時だけ撃つ。重い時は待つ。
+- 門は発射前の /json/version の応答時間（数秒で 200 なら速い、遅い・タイムアウトなら重い）。小さい試し貼りでもよい。
+- 根拠：R5 Gemini 脚が 2026-11-24 09:02:47 に 15チャンク（113,849字）を約4〜5分で貼り切り、response.txt 238,464 B が 09:03:28 に着地。r5 の1チャンク10〜16分・/json/list タイムアウトと対照的。「今の負荷でも貼れる」が実測で出た。サイズ説は r4（全19チャンク貼り切り）と cf-0248 試験 B（127KB・17チャンク完走）が潰している。
+
+## Grok 脚は事前 claim をしない（2026-11-24 09:10、R5 Grok 脚の逸脱から）
+- 現行汎用ドライバ grok-leg-it.js は kit.claimSeat で席を内部 claim する（席名はブリーフ指定と同一に導出される）。事前に claimRecordOnly で claim を入れると、ドライバの claim が DENY（seat in use）で死ぬ。
+- Grok 脚の確立した形は R16 式：mktab → grok-nav で GROK_OK → GROK_TAB_ID ピンでドライバを回し、ドライバ内で claim・heartbeat・終了時のタブ閉鎖＋release を実施。タブの未申告時間は約1分で tab-sweep の30分窓の十分内側。別立ての heartbeat も不要（ドライバが60秒間隔の heartbeat を内蔵）。
+- 発注ブリーフに「claim 先行」と書く時は、ドライバが内部 claim する型か外部 claim が要る型かを先に確認すること。
+
+## Gemini 脚：新規スレッドは前置きを1本送ってから撃つ（2026-11-24 09:16、R5 Gemini 脚）
+- /prompts/new_chat にはスレッド ID が無いため、そのままではドライバが paste 後の THREAD_MISMATCH で死ぬ。短い前置き（「これから確認ラリーのプロンプトを送ります。」）を1本送って /prompts/<id> を作ってから脚を撃つ。スクリプトは cf0239-gemini/nav-newthread-cf0239-gemini.js。
+## ドライバの done は誤判定がありうる（2026-11-24 09:16、R5 Gemini 脚）
+- 脚自身の response.txt（238,464 B）はプロンプト側のターン（113,869 字≒プロンプト 113,849 字）を拾っていた。真のモデル応答（17,894 字）は recover ×2 で取った。着地判定は recover ×2 のみで行う（従来の決まりの実例）。脚の response.txt のバイト数を着地の証拠として報告しないこと。
+## 席が軽い時の paste は速い（2026-11-24 09:16、R5 Gemini 脚）
+- 15/15 チャンク・113,849 字を約2分で完了（PC 空きメモリ 3.3 GB）。R9 の約10分/チャンクは席の固着＋PC 高負荷の下での話。席の速さゲート（発射前に /json/version の応答時間で測る）の裏取りになる。
+
+## seat-sweep.log の置き場は D:\mutaro-work\seat-sweep.log（2026-11-24 09:37 実測）
+- D:\mutaro-work\bot\seat-sweep.log には無い。発射前の sweep 生存確認は D:\mutaro-work\seat-sweep.log の LastWriteTime で見る（2026-11-24 09:30:01 に発火を確認）。
+
+## CDP の死活は PC 内から pc-run 経由で見る。VM から CDP への curl は証拠にならない（2026-11-24 12:33 メイン実測・12:35 所有再確認）
+- 12:32 巡回が「VM からトンネルプロキシ経由で PC 9223／9224 へ curl して exit 52（空応答）」をトンネル断の証拠として「67分継続」と記録したが誤り。Chrome の CDP は PC の 127.0.0.1 に束縛されているため、VM からの curl はトンネルが生きていても常に空応答になる。CDP の死活は PC 内からの確認（pc-run 経由の Invoke-WebRequest）が正しい方法。
+- ただし 11:26〜11:31 の pc-run 失敗（proxy closed during CONNECT、サブエージェント 3回・所有 1回）は実測であり、その時間帯の経路の不通は本物だった。不通は一過性で、12:33 メイン実測と 12:35 所有再確認で pc-run は正常、LastBootUpTime は 04:51:36 のまま（PC の再起動なし）。単発の失敗窓を「継続」と外挿してはいけない。再測してから断定する。
+- ノート PC だけは別件で本当に不通（メイン PC からの ping 2/2 タイムアウト、09:27 から継続）。ノートの死活はメイン PC からの ping で見る。
