@@ -23,8 +23,8 @@ Plan: `BRIEF-V4-LIMITED-D-PLAN.md`（段取り書）§4（D2・D3）・§5・§6
 
 - 段取り書：`BRIEF-V4-LIMITED-D-PLAN.md`（§3 輸送パイプラインの棚卸し、§4 の D2・D3、§5 合格条件、§6 D 全体の合格条件）。
 - 段 1 の成果物：`delivery/v4-limited-d1d6/REPORT-V4-LIMITED-D1D6.md`、`numbers-v4-limited-d1d6.json`（SHA256 `7ec742b7…`）、`checkpoint.json`。段 1 の実施形（runner 1本・既存 .py 無変更・out 配下に成果物）が土台。
-- P6 ゲート v2 の定義：`delivery/v4-limited-gate/DEFINITION-V4-P6-GATE-V2.md`。P6 の変化は v2 の2条項の数量で示す（条項1 LEVEL：全192フレーム decoded 深さ系列の中央値 ≤ 63.6896。条項2 CEILING：同系列の最大 ≤ 76.2753。現行値：中央値 56.4614／最大 67.4793、いずれも PASS）。
-- 再レンダーの報告書・numbers：`delivery/v4-limited-rerender/REPORT-V4-LIMITED-RERENDER-01.md`（SHA256 `7b4ec112…`）、`numbers-v4-limited-rerender-01.json`（SHA256 `340efc43…`）。C の分布・P2 の記録の出所。
+- P6 ゲート v2 の定義：`delivery/v4-limited-gate/DEFINITION-V4-P6-GATE-V2.md`。P6 の変化は v2 の2条項の数量で示す（条項1 LEVEL：全192フレーム decoded 深さ系列の中央値 ≤ 63.6896。条項2 CEILING：同系列の最大 ≤ 76.2753。現行値：中央値 56.4614／最大 67.4793、いずれも PASS）。（2026-12-02、E20：PC 作業フォルダ `D:\yohey2026\dsh\muse\caustics-filter\delivery\v4-limited-gate\` へ転送済み、SHA256 `24ef364a5a67a5d630b2db2305763f866caf511b9144657c38a202ab1d87853e` で照合済み）
+- 再レンダーの報告書・numbers：`delivery/v4-limited-rerender/REPORT-V4-LIMITED-RERENDER-01.md`（SHA256 `7b4ec112…`）、`numbers-v4-limited-rerender-01.json`（SHA256 `340efc43…`）。C の分布・P2 の記録の出所。（2026-12-02、E20：PC 作業フォルダ `D:\yohey2026\dsh\muse\caustics-filter\delivery\v4-limited-rerender\` へ転送済み、両ファイルとも SHA 照合済み）
 - v19 の G1〜G4 の記録（PC offline スタック内の run_v19_rerender.py とその numbers／ログ）。D2 の整合性（同じ det で測った記録との比較）の突き合わせ先。
 
 ## 3. 共通の測定作法

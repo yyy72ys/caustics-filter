@@ -71,6 +71,6 @@
 CHAT_ID=0d14cce2-0301-4f87-aa7a-e90ed2700d80 EXPECT_MIN=60 ~/workspace/bin/pc-dsh-detached "<task text>" "D:\yohey2026\dsh\muse\caustics-filter" cf-0276-j2b-r20
 ```
 
-- task text には本ブリーフのファイル名（`BRIEF-CONFIRM-R20-J2B-RERUN-CF0276.md`）とモデル名（`opencode-go/deepseek-v4.1-flash`）、ジョブ名（`cf-0276-j2b-r20`）、§5 の段取り（パイロット new01 →全量）を明記する。ブリーフ自体は事前に PC 側 `D:\yohey2026\dsh\muse\caustics-filter\` へ転送しておく（pc-scp／pc-xfer、SHA 照合つき）。
+- task text には本ブリーフのファイル名（`BRIEF-CONFIRM-R20-J2B-RERUN-CF0276.md`）とモデル名（`opencode-go/deepseek-v4.1-flash`）、ジョブ名（`cf-0276-j2b-r20`）、§5 の段取り（パイロット new01 →全量）を明記する。ブリーフ自体は事前に PC 側 `D:\yohey2026\dsh\muse\caustics-filter\` へ転送しておく（pc-scp／pc-xfer、SHA 照合つき）。§2 で作業者に読ませる根拠草案 `DESIGN-V4-1-15-R20-DRAFT-WORK.md` も、発注時の最新版をブリーフと一緒に転送する（E20、2026-12-02：草案は VM 側にしか無く、作業者は VM のファイルを読めない。草案は生きている文書なので発注時に最新版を送る。転送後に PC 側で SHA を読み戻し、provenance.draft_sha256 にその値を記録する）。
 - 発注と同ターンに LEDGER へ登録する（pc-dsh-detached が行う。CHAT_ID は波の部屋のもの）。重複ジョブがないことを発注前に確認する（2026-12-01 07:57 時点で cf-0276 の重複なしを確認済み）。
 - バックストップ：長時間ジョブのため、発注時に runonce のバックストップを置く（初回は予想所要＋少し、60分が上限。発火ごとに新規 ID で立て直す）。
